@@ -45,6 +45,11 @@ a,.big,.row{overflow-wrap:anywhere}.md input,.md textarea{max-width:100%}
 .tp-sel:empty{display:none}.tp-sel{display:flex;flex-wrap:wrap;gap:5px}.tp-chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:3px 4px 3px 10px;border-radius:999px;background:var(--g2);color:#fff}
 .tp-chip button{all:unset;cursor:pointer;width:18px;height:18px;border-radius:50%;text-align:center;line-height:18px;font-size:11px;background:rgba(255,255,255,.25)}
 .tp-sum{font-size:13px}.tp.tp-only .tp-row:not(.tp-srow){opacity:.45}
+/* 💬 피드백 */
+.fb{margin-top:14px;border:1px solid var(--line);border-left:5px solid var(--b);border-radius:12px;padding:10px 12px;background:#f7f9fd;transition:background .3s}.fb.fb-ok{background:#e6f3ea}
+.fb-h{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;margin-bottom:6px}.fb-h .mute{font-size:12px}.fb-ta{width:100%;min-height:70px;margin:0 0 6px;font-size:14px}
+.fb-show{all:unset;display:inline-flex;align-items:center;gap:4px;font-size:13px;cursor:pointer}.fb-show input{width:auto;margin:0}
+.fb-stu{margin:6px 0 2px 18px;padding:8px 10px;border-radius:10px;background:#eef3fb;border-left:4px solid var(--b);font-size:14px;white-space:pre-line}
 .fp{margin-top:2px}.fp-list:empty{display:none}.fp-list{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
 .fp-it{display:flex;align-items:center;gap:8px;background:#f6f4ec;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:14px;min-width:0}.fp-it .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fp-it.fp-over{background:#fdeee9;border-color:#f0b8a8}.fp-it.fp-over .z{color:var(--r);font-weight:700}
@@ -117,12 +122,12 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-
 import {getFirestore,collection,doc,setDoc,deleteDoc,getDoc,getDocs,query,where,onSnapshot,writeBatch} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 // 기존 과제 제출 웹앱과 같은 Firebase 프로젝트 (students / assignments / submissions 그대로 연동)
 const db=getFirestore(initializeApp({apiKey:"AIzaSyBdyDgmPFg-Py1ej87klSWqXB8TC5yixkU",authDomain:"assignment-submission-hs.firebaseapp.com",projectId:"assignment-submission-hs",storageBucket:"assignment-submission-hs.firebasestorage.app",messagingSenderId:"702547388370",appId:"1:702547388370:web:f47dc11400725b67324a0b"}));
-const COLS=["students","assignments","submissions","notices","assessments","board","counsel","schedule","meals"];
+const COLS=["students","assignments","submissions","notices","assessments","board","counsel","feedback","schedule","meals"];
 const S={user:null,page:"home",ym:new Date().toISOString().slice(0,7),mealDate:new Date().toISOString().slice(0,10),sf:{a:"",g:"",c:"",sort:"sid"},asort:(()=>{try{return localStorage.getItem("asort")||"dl"}catch(e){return "dl"}})(),stq:"",pwShow:"",stat:"",statCls:""};let pwTimer=0;COLS.forEach(c=>S[c]=[]);S.teachers=[];
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)},T=()=>S.user?.role==="teacher",V=()=>S.user?.role==="viewer",TV=()=>T()||V(),st=()=>S.user?.data;   // T: 관리자(등록·수정·삭제) · V: 열람 교사(보기·출력만) · TV: 교사용 화면
 const put=(c,o)=>setDoc(doc(db,c,o.id),o,{merge:true});
-const del=async(c,id)=>{if(!confirm("삭제할까요?"))return;await deleteDoc(doc(db,c,id));closeModal()};
+const del=async(c,id)=>{if(!confirm("삭제할까요?"))return;await deleteDoc(doc(db,c,id));if(c==="submissions")deleteDoc(doc(db,"feedback",id)).catch(()=>{});closeModal()};
 const uid=p=>p+Date.now()+Math.random().toString(36).slice(2,5);
 const dday=d=>{const n=Math.round((new Date(d)-new Date(today()))/864e5);return n===0?"D-Day":n>0?"D-"+n:"D+"+-n};
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
@@ -244,7 +249,7 @@ const attachView=o=>`${o.linkUrl?`<div><a href="${esc(o.linkUrl)}" target="_blan
 const clip=o=>(o.files?.length||o.linkUrl)?` <span class="mute" title="첨부 있음">📎</span>`:"";
 const sidKey=s=>(+s.grade||0)*1e4+(+s.classNum||0)*100+(+s.num||0);
 const fmtDl=d=>d?esc(d.replace("T"," "))+" 마감":"상시";
-const RESET=[["schedule","학사일정"],["meals","급식"],["students","학생 명단"],["notices","공지사항"],["assessments","수행평가"],["assignments","과제"],["submissions","제출물"],["board","방명록"],["counsel","상담 신청"]];
+const RESET=[["schedule","학사일정"],["meals","급식"],["students","학생 명단"],["notices","공지사항"],["assessments","수행평가"],["assignments","과제"],["submissions","제출물"],["feedback","제출물 피드백"],["board","방명록"],["counsel","상담 신청"]];
 const NAV=[["home","🏠 홈"],["notice","📢 공지사항"],["assess","📝 수행평가"],["assign","📥 과제 제출"],["board","💬 방명록"],["counsel","🤝 상담 신청"]];
 function side(){$("#side").innerHTML=`<h1>신현준T</h1><small>교과 통합관리</small>`+(S.user?`<nav class="navs">`+NAV.filter(([k])=>!(V()&&k==="counsel")).concat([["tools","🧰 도구 모음"]],T()?[["admin","⚙️ 관리"]]:[["settings","🔒 설정"]]).map(([k,v])=>`<button class="nav ${S.page===k?"on":""}" data-go="${k}">${v}</button>`).join("")+`</nav><div class="who"><b>${T()?"교사":V()?esc(st().name)+" 선생님":esc(st().name)}</b><br><span style="color:#a9c7ba">${T()?"관리자 모드":V()?"열람 모드 (보기·출력)":`${st().grade}학년 ${st().classNum}반 ${st().num}번`}</span><br><button class="btn s o" style="margin-top:8px" data-act="logout">로그아웃</button></div>`:"");if(document.documentElement.classList.contains("mob"))$("#side .nav.on")?.scrollIntoView({block:"nearest",inline:"nearest"})}
 function render(){side();const m=$("#main"),tl=S.user&&S.page==="tools";m.hidden=!!tl;$("#tools").hidden=!tl;if(tl)return showTools();if(!S.user){m.innerHTML=`<div class="card login"><h2>로그인</h2><p class="sub">학생은 학번, 선생님은 받은 아이디를 입력하세요.</p><input id="login-id" placeholder="예: 10101" autocomplete="off"><button class="btn" data-act="login" style="width:100%;margin-top:12px">로그인</button>${dbState()}</div>`+viewBar();setTimeout(()=>$("#login-id")?.focus(),30);return}
@@ -277,7 +282,7 @@ function editAssess(id){const a=S.assessments.find(x=>x.id===id);if(!a)return;
 
 // ───── 과제 제출
 function assign(){const as=myAssigns(),cnt=id=>new Set(S.submissions.filter(s=>s.assignmentId===id).map(s=>s.studentId)).size;
-const list=`<div class="card"><h3>과제 목록 <span class="flex"><span class="mute">제목을 누르면 ${T()?"수정":V()?"상세 보기":"상세 보기·제출"}</span>${asortSel()}</span></h3>${as.map(a=>`<div class="row"><button class="link" data-open="${a.id}">${esc(a.title)}</button> <span class="tag b">${esc(a.subject||"")}</span> <span class="tag y">${fmtDl(a.deadline)}</span> ${TV()?`<span class="tag">${tgt(a)}</span> <button class="btn s o" data-stat="${a.id}">제출 ${cnt(a.id)}/${targets(a).length}명 · 현황</button>`:S.submissions.some(s=>s.assignmentId===a.id&&s.studentId===st().studentId)?'<span class="tag">제출 완료</span>':'<span class="tag r">미제출</span>'}</div>`).join("")||'<span class="mute">과제가 없습니다.</span>'}</div>`;
+const list=`<div class="card"><h3>과제 목록 <span class="flex"><span class="mute">제목을 누르면 ${T()?"수정":V()?"상세 보기":"상세 보기·제출"}</span>${asortSel()}</span></h3>${as.map(a=>`<div class="row"><button class="link" data-open="${a.id}">${esc(a.title)}</button> <span class="tag b">${esc(a.subject||"")}</span> <span class="tag y">${fmtDl(a.deadline)}</span> ${TV()?`<span class="tag">${tgt(a)}</span> <button class="btn s o" data-stat="${a.id}">제출 ${cnt(a.id)}/${targets(a).length}명 · 현황</button>`:S.submissions.some(s=>s.assignmentId===a.id&&s.studentId===st().studentId)?'<span class="tag">제출 완료</span>'+(S.submissions.some(s=>s.assignmentId===a.id&&s.studentId===st().studentId&&fbOf(s.id))?' <span class="tag b">💬 피드백</span>':''):'<span class="tag r">미제출</span>'}</div>`).join("")||'<span class="mute">과제가 없습니다.</span>'}</div>`;
 if(V())return `<h2>과제 제출</h2><p class="sub">열람 모드입니다. 제출 현황과 제출물을 보고, 학생 이름을 눌러 제출물을 모아 출력할 수 있습니다.</p><div class="g2">${list}<div class="card full" id="stat-card">${statCard()}</div><div class="card full">${subTable()}</div></div>`;
 if(!T())return `<h2>과제 제출</h2><p class="sub">과제 제목을 눌러 상세 내용을 보고 제출하세요. 마감 후 제출은 '지각'으로 표시됩니다.</p>${list}`;
 return `<h2>과제 제출</h2><p class="sub">과제를 만들고 제출물을 확인합니다.</p><div class="g2">${list}
@@ -298,19 +303,40 @@ return `<h3>제출물 (${l.length}건) <span class="flex" style="flex:0 1 760px"
 <select data-sf="c">${opt("","전체 반",f.c)}${classes.map(c=>opt(c,c+"반",f.c)).join("")}</select>
 <select data-sf="sort">${opt("sid","학년·반·번호순",f.sort)}${opt("name","이름순",f.sort)}${opt("new","최근 제출순",f.sort)}${opt("old","먼저 제출순",f.sort)}</select>${l.length?`<button class="btn s" data-pf="${esc([...l].sort((a,b)=>sidKey(a)-sidKey(b))[0].studentId)}">👤 학생별로 보기</button>`:""}</span></h3>
 <p class="mute" style="margin:-4px 0 8px;font-size:13px">학생 <b>이름</b>을 누르면 그 학생의 제출물을 모두 모아 보고(텍스트 복사·일괄 다운로드), <b>제출물 이름</b>을 누르면 그 제출물만 크게 봅니다.</p>
-<table><tr><th>학번</th><th>이름</th><th>과제</th><th>제출물</th><th>제출 시각</th><th>상태</th><th>첨부</th><th></th></tr>${l.map(s=>`<tr><td>${esc(s.studentId)}</td><td><button class="link" data-pf="${esc(s.studentId)}" title="이 학생의 제출물 모두 보기">${esc(s.studentName)}</button></td><td>${esc(s.assignmentTitle)}</td><td><button class="link" data-view="${s.id}" title="이 제출물만 크게 보기">${esc(s.subTitle)}</button></td><td class="mute">${esc(s.submittedAt)}</td><td>${s.isLate?'<span class="tag r">지각</span>':'<span class="tag">정상</span>'}</td><td>${s.fileData?`<a href="${s.fileData}" download="${esc(s.fileName)}">📎</a>`:""} ${s.webUrl?`<a href="${esc(s.webUrl)}" target="_blank">🔗</a>`:""}</td><td>${T()?`<button class="btn s d" data-del="submissions:${s.id}">삭제</button>`:""}</td></tr>`).join("")||'<tr><td colspan="8" class="mute">제출물이 없습니다.</td></tr>'}</table>`}
+<table><tr><th>학번</th><th>이름</th><th>과제</th><th>제출물</th><th>제출 시각</th><th>상태</th><th>첨부</th><th></th></tr>${l.map(s=>`<tr><td>${esc(s.studentId)}</td><td><button class="link" data-pf="${esc(s.studentId)}" title="이 학생의 제출물 모두 보기">${esc(s.studentName)}</button></td><td>${esc(s.assignmentTitle)}</td><td><button class="link" data-view="${s.id}" title="이 제출물만 크게 보기">${esc(s.subTitle)}</button>${T()&&fbOf(s.id)?' <span title="피드백 있음">💬</span>':""}</td><td class="mute">${esc(s.submittedAt)}</td><td>${s.isLate?'<span class="tag r">지각</span>':'<span class="tag">정상</span>'}</td><td>${s.fileData?`<a href="${s.fileData}" download="${esc(s.fileName)}">📎</a>`:""} ${s.webUrl?`<a href="${esc(s.webUrl)}" target="_blank">🔗</a>`:""}</td><td>${T()?`<button class="btn s d" data-del="submissions:${s.id}">삭제</button>`:""}</td></tr>`).join("")||'<tr><td colspan="8" class="mute">제출물이 없습니다.</td></tr>'}</table>`}
 function openAssign(id){const a=S.assignments.find(x=>x.id===id);if(!a)return;
 if(T())return modal(`<h2>과제 수정</h2>${assignFields(a)}<br><br><div class="flex"><button class="btn" data-act="saveAssign" data-id="${id}">저장</button><button class="btn d" data-del="assignments:${id}">과제 삭제</button></div>`);
 if(V()){const n=new Set(S.submissions.filter(s=>s.assignmentId===id).map(s=>s.studentId)).size;return modal(`<span class="tag b">${esc(a.subject||"")}</span> <span class="tag y">${fmtDl(a.deadline)}</span> <span class="tag">${tgt(a)}</span><h2 style="margin-top:6px">${esc(a.title)}</h2><div class="big" style="font-size:15px">${esc(a.desc||"안내 없음")}</div>${a.linkUrl?`<p><a href="${esc(a.linkUrl)}" target="_blank">🔗 참고 링크</a></p>`:""}${(a.files||[]).map(f=>`<p><a href="${f.fileData}" download="${esc(f.fileName)}">📎 ${esc(f.fileName)}</a></p>`).join("")}<p class="sub">제출 ${n}/${targets(a).length}명</p>`)}
 const mineS=S.submissions.filter(s=>s.assignmentId===id&&s.studentId===st().studentId);
 modal(`<span class="tag b">${esc(a.subject||"")}</span> <span class="tag y">${fmtDl(a.deadline)}</span><h2 style="margin-top:6px">${esc(a.title)}</h2><div class="big" style="font-size:15px">${esc(a.desc||"안내 없음")}</div>
 ${a.linkUrl?`<p><a href="${esc(a.linkUrl)}" target="_blank">🔗 참고 링크</a></p>`:""}${(a.files||[]).map(f=>`<p><a href="${f.fileData}" download="${esc(f.fileName)}">📎 ${esc(f.fileName)}</a></p>`).join("")}
-${mineS.length?`<h3 style="margin-top:20px">내 제출물</h3>${mineS.map(s=>`<div class="row">✔ ${esc(s.subTitle)} · ${esc(s.submittedAt)} ${s.isLate?'<span class="tag r">지각</span>':""} ${s.fileName?esc(s.fileName):""} <a href="#" data-del="submissions:${s.id}">삭제</a></div>`).join("")}`:""}
+${mineS.length?`<h3 style="margin-top:20px">내 제출물</h3>${mineS.map(s=>`<div class="row">✔ ${esc(s.subTitle)} · ${esc(s.submittedAt)} ${s.isLate?'<span class="tag r">지각</span>':""} ${s.fileName?esc(s.fileName):""} <a href="#" data-del="submissions:${s.id}">삭제</a>${fbStu(s)}</div>`).join("")}`:""}
 <h3 style="margin-top:20px">제출하기</h3><label>제출물 이름</label><input id="u-sub" value="제출물"><p class="mute">내용·링크·첨부파일 중 하나 이상은 반드시 작성해야 제출됩니다.</p><label>내용</label><textarea id="u-body"></textarea><label>링크</label><input id="u-url" placeholder="https://"><label>첨부파일 (1개, 700KB 이하)</label>${filePick("u-file",false)}<br><br><button class="btn" data-act="doSubmit" data-id="${id}">제출</button>`)}
 function viewSub(id){const s=S.submissions.find(x=>x.id===id);if(!s)return;
 modal(`<span class="tag">${esc(s.studentId)}</span> ${s.isLate?'<span class="tag r">지각 제출</span>':'<span class="tag">정상 제출</span>'}<h2 style="margin-top:6px">${esc(s.studentName)} <span class="mute" style="font-size:15px">${s.grade}학년 ${s.classNum}반 ${s.num}번</span></h2><p class="sub">${esc(s.assignmentTitle)} · ${esc(s.subTitle)} · ${esc(s.submittedAt)}</p>
 <div class="big">${esc(s.content||"작성한 내용이 없습니다.")}${s.fileData?.startsWith("data:image")?`<img src="${s.fileData}">`:""}</div>
-<div class="flex" style="margin-top:14px">${s.fileData?`<a class="btn o" href="${s.fileData}" download="${esc(s.fileName)}">📎 ${esc(s.fileName)} 내려받기</a>`:""}${s.webUrl?`<a class="btn o" href="${esc(s.webUrl)}" target="_blank">🔗 링크 열기</a>`:""}${TV()?`<button class="btn" data-pf="${esc(s.studentId)}">👤 ${esc(s.studentName)} 제출물 모두 보기</button>`:""}</div>`)}
+<div class="flex" style="margin-top:14px">${s.fileData?`<a class="btn o" href="${s.fileData}" download="${esc(s.fileName)}">📎 ${esc(s.fileName)} 내려받기</a>`:""}${s.webUrl?`<a class="btn o" href="${esc(s.webUrl)}" target="_blank">🔗 링크 열기</a>`:""}${TV()?`<button class="btn" data-pf="${esc(s.studentId)}">👤 ${esc(s.studentName)} 제출물 모두 보기</button>`:""}</div>${fbBox(s)}`)}
+
+// ───── 💬 제출물 피드백(16차): 관리자만 쓰고 봄. 열람 교사는 데이터를 받지 않음
+// feedback/제출물id = {id, owner(학번), studentId(학생에게 보일 때만 학번, 숨기면 ""), assignmentId, text, show, updatedAt}
+// 학생은 studentId가 자기 학번인 문서만 받으므로, '학생에게 보이기'를 끈 메모는 학생 쪽으로 내려가지 않음
+const fbOf=id=>S.feedback.find(f=>f.id===id&&String(f.text||"").trim());
+const fbTime=f=>f?.updatedAt?new Date(f.updatedAt).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+function fbBox(s){if(!T())return "";const f=fbOf(s.id);
+ return `<div class="fb" data-fb-box="${s.id}"><div class="fb-h"><b>💬 피드백</b><span class="mute">${f?`${fbTime(f)} 저장 · ${f.show===false?"🔒 나만 보기":"👀 학생에게 보임"}`:"필요할 때만 남기세요"}</span></div>
+ <textarea class="fb-ta" data-fb-ta="${s.id}" placeholder="이 제출물에 대한 코멘트">${esc(f?.text||"")}</textarea>
+ <div class="flex"><label class="fb-show"><input type="checkbox" data-fb-show="${s.id}" ${f?.show===false?"":"checked"}> 학생에게 보이기</label><span style="flex:1"></span>${f?`<button type="button" class="btn s o" data-fb-del="${s.id}">지우기</button>`:""}<button type="button" class="btn s" data-fb-save="${s.id}">저장</button></div></div>`}
+async function fbSave(id){const s=S.submissions.find(x=>x.id===id);if(!s)return;const box=$(`[data-fb-box="${id}"]`),t=box.querySelector("[data-fb-ta]").value.trim(),show=box.querySelector("[data-fb-show]").checked;
+ if(!t)return fbDel(id,true);
+ const o={id,owner:String(s.studentId),studentId:show?s.studentId:"",assignmentId:s.assignmentId,text:t,show,updatedAt:new Date().toISOString()};
+ await setDoc(doc(db,"feedback",id),o);const i=S.feedback.findIndex(f=>f.id===id);if(i>=0)S.feedback[i]=o;else S.feedback.push(o);fbRepaint(id,"저장했습니다.")}
+async function fbDel(id,quiet){if(!quiet&&!confirm("피드백을 지울까요?"))return;await deleteDoc(doc(db,"feedback",id));S.feedback=S.feedback.filter(f=>f.id!==id);fbRepaint(id,"지웠습니다.")}
+function fbRepaint(id,msg){const s=S.submissions.find(x=>x.id===id);document.querySelectorAll(`[data-fb-box="${id}"]`).forEach(b=>{b.outerHTML=fbBox(s)});
+ const b=$(`[data-fb-box="${id}"] .fb-h .mute`);if(b&&msg){b.textContent=msg+(b.textContent?" · "+b.textContent:"");b.closest(".fb").classList.add("fb-ok");setTimeout(()=>b.closest(".fb")?.classList.remove("fb-ok"),1200)}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-fb-save],[data-fb-del]");if(!b||!T())return;e.preventDefault();e.stopPropagation();
+ if(b.dataset.fbSave)fbSave(b.dataset.fbSave);else fbDel(b.dataset.fbDel)},true);
+// 학생 화면: 내 제출물 아래 선생님 피드백
+const fbStu=s=>{const f=fbOf(s.id);return f&&f.show!==false&&!TV()?`<div class="fb-stu"><b>💬 선생님 피드백</b> <span class="mute">${fbTime(f)}</span><div>${esc(f.text)}</div></div>`:""};
 
 // ───── 👤 학생별 포트폴리오 (교사): 한 학생의 제출물을 모아 보기 · 텍스트로 바꾸기 · 복사 · 일괄 내려받기
 // 변환한 텍스트는 Firestore에 올리지 않고 이 기기(localStorage "xt_제출물id")에만 저장합니다. 교사가 고친 내용도 함께 저장됩니다.
@@ -333,12 +359,12 @@ const pfSafe=s=>String(s||"").replace(/[\\/:*?"<>|\n\r\t]/g,"_").replace(/\s+/g,
 
 function pfItem(s){const k=s.fileData?fileKind(s):"",xt=xtGet(s.id),op=PF.open.has(s.id);
  return `<div class="pf-row"><input type="checkbox" class="pf-chk" value="${s.id}" checked title="고르기"><details class="pf-it" data-pf-id="${s.id}" ${op?"open":""}><summary><b>${esc(s.assignmentTitle)}</b> <span class="mute">· ${esc(s.subTitle)} · ${esc(s.submittedAt)}</span> ${s.isLate?'<span class="tag r">지각</span>':""}
- ${s.content?'<span class="tag">✏️ 내용</span>':""}${s.webUrl?'<span class="tag b">🔗 링크</span>':""}${s.fileData?`<span class="tag y">📎 ${KIND[k]}</span>`:""}${xt!=null?'<span class="tag">📝 텍스트</span>':""}</summary>
+ ${s.content?'<span class="tag">✏️ 내용</span>':""}${s.webUrl?'<span class="tag b">🔗 링크</span>':""}${s.fileData?`<span class="tag y">📎 ${KIND[k]}</span>`:""}${xt!=null?'<span class="tag">📝 텍스트</span>':""}${T()&&fbOf(s.id)?'<span class="tag b">💬 피드백</span>':""}</summary>
  <div class="pf-body">${s.content?`<div class="big">${esc(s.content)}</div>`:""}
  ${s.webUrl?`<p>🔗 <a href="${esc(s.webUrl)}" target="_blank">${esc(s.webUrl)}</a></p>`:""}
  ${k==="img"?`<img class="pf-img" src="${s.fileData}" alt="">`:""}
  ${s.fileData?`<p><a class="btn s o" href="${s.fileData}" download="${esc(s.fileName)}">📎 ${esc(s.fileName)} 내려받기</a></p><div class="pf-xt" data-xt-box="${s.id}">${pfXtBox(s)}</div>`:""}
- ${!s.content&&!s.webUrl&&!s.fileData?'<p class="mute">내용이 없습니다.</p>':""}</div></details></div>`}
+ ${!s.content&&!s.webUrl&&!s.fileData?'<p class="mute">내용이 없습니다.</p>':""}${fbBox(s)}</div></details></div>`}
 function pfXtBox(s){const k=fileKind(s),xt=xtGet(s.id);
  return `<div class="flex"><b>📝 첨부파일 텍스트</b>${canXt(k)?`<button class="btn s o" data-xt-run="${s.id}">${xt!=null?"다시 바꾸기":"텍스트로 바꾸기"}</button>`:""}${xt!=null?`<button class="btn s o" data-xt-copy="${s.id}">복사</button>`:""}</div>
  ${XT_NOTE[k]?`<div class="mute" style="font-size:13px">${XT_NOTE[k]}</div>`:""}${xt!=null?`<textarea class="pf-ta" data-xt-ed="${s.id}" title="직접 고칠 수 있습니다. 고친 내용은 이 기기에 저장됩니다.">${esc(xt)}</textarea>`:""}`}
@@ -352,7 +378,7 @@ function pfOpen(sid){sid=String(sid);if(PF.sid!==sid)PF.open.clear();PF.sid=sid;
  <div class="flex pf-nav"><button class="btn s o" data-pf-act="prev" ${i<=0?"disabled":""}>◀ 이전 학생</button><select data-pf-sel="1">${Object.entries(byCls).map(([g,l])=>`<optgroup label="${g}">${l.map(s=>`<option value="${esc(s.studentId)}" ${s.studentId===sid?"selected":""}>${s.num}번 ${esc(s.name)} (${pfSubs(s.studentId).length})</option>`).join("")}</optgroup>`).join("")}</select><button class="btn s o" data-pf-act="next" ${i<0||i>=list.length-1?"disabled":""}>다음 학생 ▶</button></div>
  <p class="sub">제출물 <b>${subs.length}건</b>${tg.length?` · 대상 과제 ${tg.length}개 중 ${tg.length-miss.length}개 제출`:""}${miss.length?` · <span style="color:var(--r)">미제출: ${miss.map(a=>esc(a.title)).join(", ")}</span>`:""}</p>
  ${subs.length?`<div class="pf-bar"><span class="flex"><button class="btn s o" data-pf-act="all">모두 고르기</button><button class="btn s o" data-pf-act="none">모두 해제</button><button class="btn s o" data-pf-act="expand">모두 펼치기</button><button class="btn s o" data-pf-act="fold">모두 접기</button></span>
- <span class="flex"><button class="btn s" data-pf-act="xt">📝 고른 첨부 텍스트로 바꾸기</button><label class="pf-ocr"><input type="checkbox" id="pf-ocr"> 이미지 글자도 읽기</label></span>
+ <span class="flex"><button class="btn s" data-pf-act="xt">📝 고른 첨부 텍스트로 바꾸기</button><label class="pf-ocr"><input type="checkbox" id="pf-ocr"> 이미지 글자도 읽기</label>${T()?'<label class="pf-ocr" title="복사·txt·zip·인쇄에 피드백을 넣습니다"><input type="checkbox" id="pf-fb"> 내보낼 때 피드백 포함</label>':""}</span>
  <span class="flex"><button class="btn s" data-pf-act="copy">📋 텍스트 복사</button><button class="btn s o" data-pf-act="txt">💾 텍스트 파일(.txt)</button><button class="btn s o" data-pf-act="zip">📦 일괄 다운로드(.zip)</button><button class="btn s o" data-pf-act="print">🖨 모아 보기·인쇄(PDF)</button></span>
  <div class="mute" id="pf-msg" style="font-size:13px">왼쪽 칸을 체크한 제출물에만 적용됩니다. 제목을 누르면 펼쳐집니다.</div></div>
  <div id="pf-list">${subs.map(pfItem).join("")}</div><textarea id="pf-out" class="pf-ta" hidden></textarea>`:'<p class="mute">아직 제출한 과제가 없습니다.</p>'}`);
@@ -363,7 +389,8 @@ const pfMe=()=>pfStudents().find(x=>x.studentId===PF.sid)||{studentId:PF.sid,nam
 function pfText(subs){const me=pfMe();
  return `${me.name} (${me.studentId}) 제출물 모음 · ${today()} 정리\n\n`+subs.map((s,i)=>{const xt=xtGet(s.id);return [
   `■ ${i+1}. ${s.assignmentTitle} - ${s.subTitle}`,`제출: ${s.submittedAt}${s.isLate?" (지각)":""}`,
-  s.content?`[내용]\n${s.content}`:"",s.webUrl?`[링크] ${s.webUrl}`:"",s.fileData?`[첨부] ${s.fileName}`:"",xt!=null&&xt.trim()?`[첨부 텍스트]\n${xt.trim()}`:""].filter(Boolean).join("\n")}).join("\n\n")}
+  s.content?`[내용]\n${s.content}`:"",s.webUrl?`[링크] ${s.webUrl}`:"",s.fileData?`[첨부] ${s.fileName}`:"",xt!=null&&xt.trim()?`[첨부 텍스트]\n${xt.trim()}`:"",pfFb(s)?`[피드백]\n${pfFb(s).text}`:""].filter(Boolean).join("\n")}).join("\n\n")}
+const pfFb=s=>T()&&$("#pf-fb")?.checked?fbOf(s.id):null;
 function pfHtml(subs){const me=pfMe(),h=s=>esc(s).replace(/\n/g,"<br>");
  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(me.name)} 포트폴리오</title>
 <style>body{font-family:"Noto Sans KR",sans-serif;max-width:820px;margin:24px auto;padding:0 18px;color:#1d2a24;line-height:1.7;background:#fff}h1{font-size:24px;margin:0}.m{color:#6b7a72;font-size:14px}
@@ -372,7 +399,7 @@ function pfHtml(subs){const me=pfMe(),h=s=>esc(s).replace(/\n/g,"<br>");
 <button class="pb" onclick="print()">🖨 인쇄 / PDF로 저장</button><h1>${esc(me.name)} <span class="m">${esc(me.studentId)}${me.grade?` · ${me.grade}학년 ${me.classNum}반 ${me.num}번`:""}</span></h1><div class="m">제출물 ${subs.length}건 · ${today()} 정리</div>
 ${subs.map((s,i)=>{const xt=xtGet(s.id);return `<div class="it"><h2>${i+1}. ${esc(s.assignmentTitle)} <span class="m">· ${esc(s.subTitle)}</span></h2><div class="m">제출 ${esc(s.submittedAt)}${s.isLate?' · <b class="late">지각</b>':""}</div>
 ${s.content?`<div class="lb">내용</div><div class="bx">${h(s.content)}</div>`:""}${s.webUrl?`<div class="lb">링크</div><div><a href="${esc(s.webUrl)}">${esc(s.webUrl)}</a></div>`:""}
-${s.fileData?`<div class="lb">첨부</div><div>${esc(s.fileName)}</div>${fileKind(s)==="img"?`<img src="${s.fileData}" alt="">`:""}`:""}${xt!=null&&xt.trim()?`<div class="lb">첨부 텍스트</div><div class="bx">${h(xt.trim())}</div>`:""}</div>`}).join("")}</body></html>`}
+${s.fileData?`<div class="lb">첨부</div><div>${esc(s.fileName)}</div>${fileKind(s)==="img"?`<img src="${s.fileData}" alt="">`:""}`:""}${xt!=null&&xt.trim()?`<div class="lb">첨부 텍스트</div><div class="bx">${h(xt.trim())}</div>`:""}${pfFb(s)?`<div class="lb">💬 피드백</div><div class="bx">${h(pfFb(s).text)}</div>`:""}</div>`}).join("")}</body></html>`}
 const pfSave=(blob,name)=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4e3)};
 const dataU8=async d=>new Uint8Array(await (await fetch(d)).arrayBuffer());
 
@@ -454,7 +481,7 @@ function statCard(){const as=myAssigns();if(!as.length)return `<h3>📋 제출 �
  const block=c=>{const l=tg.filter(s=>gc(s)===c),ok=l.filter(s=>last(s.studentId)),no=l.filter(s=>!last(s.studentId)),pct=l.length?Math.round(ok.length/l.length*100):0;
   return `<div class="st-cls"><h4>${gcName(c)} <span class="mute">제출 ${ok.length} / ${l.length}명</span><span class="bar"><i style="width:${pct}%"></i></span><b>${pct}%</b>${no.length?`<button class="btn s o" data-copyno="${c}">미제출 명단 복사</button>`:""}</h4>
   <div class="mute">미제출 ${no.length}명</div><div class="chips">${no.map(s=>`<span class="chip no">${s.num}번 ${esc(s.name)}</span>`).join("")||'<span class="mute">모두 제출했습니다 🎉</span>'}</div>
-  <div class="mute">제출 ${ok.length}명 <span style="font-size:12px">(이름을 누르면 제출물 보기${ok.some(s=>last(s.studentId).isLate)?" · 노란색은 지각":""})</span></div><div class="chips">${ok.map(s=>{const x=last(s.studentId);return `<button class="chip ${x.isLate?"late":"ok"}" data-view="${x.id}">${s.num}번 ${esc(s.name)}</button>`}).join("")}</div></div>`};
+  <div class="mute">제출 ${ok.length}명 <span style="font-size:12px">(이름을 누르면 제출물 보기${ok.some(s=>last(s.studentId).isLate)?" · 노란색은 지각":""})</span></div><div class="chips">${ok.map(s=>{const x=last(s.studentId);return `<button class="chip ${x.isLate?"late":"ok"}" data-view="${x.id}">${s.num}번 ${esc(s.name)}${T()&&fbOf(x.id)?" 💬":""}</button>`}).join("")}</div></div>`};
  return `<h3>📋 제출 현황 <span class="flex"><select data-stat-sel="1">${as.map(x=>`<option value="${x.id}" ${x.id===a.id?"selected":""}>${esc(x.title)}</option>`).join("")}</select><select data-stat-cls="1"><option value="0">전체 학년·반</option>${classes.map(c=>`<option value="${c}" ${c===cls?"selected":""}>${gcName(c)}</option>`).join("")}</select></span></h3>
  <div class="mute">${esc(tgt(a))} · 대상 ${tg.length}명 중 <b style="color:var(--g)">${done}명 제출</b>, <b style="color:var(--r)">${tg.length-done}명 미제출</b> · ${fmtDl(a.deadline)}</div>
  ${tg.length?(cls?[cls]:classes).map(block).join(""):'<p class="mute">학생 명단에 이 과제 대상 학생이 없습니다. 관리 탭에서 명단을 확인해 주세요.</p>'}`}
@@ -651,8 +678,9 @@ async function findStudent(v){const r=await getDoc(doc(db,"students",String(v)))
  const q2=await getDocs(query(collection(db,"students"),where("studentId","in",idVals(v))));return q2.docs[0]?.data()||null}
 let UNSUB=[];
 function listen(){unlisten();const me=S.user?.role==="student"?st().studentId:null;
- COLS.concat(T()?["teachers"]:[]).forEach(c=>{if(V()&&c==="counsel")return;let src=collection(db,c);if(me!=null&&["students","submissions","counsel"].includes(c))src=query(src,where("studentId","in",idVals(me)));
-  UNSUB.push(onSnapshot(src,s=>{S[c]=s.docs.map(d=>d.data());if(!s.metadata?.fromCache){DB.ok.add(c);if(DB.err&&DB.ok.size>=COLS.length)DB.err=null}
+ const cs=COLS.concat(T()?["teachers"]:[]).filter(c=>!(V()&&(c==="counsel"||c==="feedback")));DB.need=cs.length;   // 열람 교사: 상담·피드백은 받지 않음
+ cs.forEach(c=>{let src=collection(db,c);if(me!=null&&["students","submissions","counsel","feedback"].includes(c))src=query(src,where("studentId","in",idVals(me)));
+  UNSUB.push(onSnapshot(src,s=>{S[c]=s.docs.map(d=>d.data());if(!s.metadata?.fromCache){DB.ok.add(c);if(DB.err&&DB.ok.size>=(DB.need||COLS.length))DB.err=null}
    if(c==="students"&&S.user?.role==="student"){const m=S[c].find(x=>x.id===st().id);if(m)S.user.data=m}
    if(!document.activeElement?.matches("#main input,#main textarea,#main select"))render()},err=>{console.warn("Firestore",c,err);DB.err=err;render()}))})}
 function unlisten(){UNSUB.forEach(f=>f());UNSUB=[];DB.ok.clear();COLS.concat(["teachers"]).forEach(c=>S[c]=[])}
