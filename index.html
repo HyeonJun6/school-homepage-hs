@@ -49,6 +49,10 @@ a,.big,.row{overflow-wrap:anywhere}.md input,.md textarea{max-width:100%}
 .fb{margin-top:14px;border:1px solid var(--line);border-left:5px solid var(--b);border-radius:12px;padding:10px 12px;background:#f7f9fd;transition:background .3s}.fb.fb-ok{background:#e6f3ea}
 .fb-h{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;margin-bottom:6px}.fb-h .mute{font-size:12px}.fb-ta{width:100%;min-height:70px;margin:0 0 6px;font-size:14px}
 .fb-show{all:unset;display:inline-flex;align-items:center;gap:4px;font-size:13px;cursor:pointer}.fb-show input{width:auto;margin:0}
+.my-sub{border:1px solid var(--line);border-left:5px solid var(--g2);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
+.my-h{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}.my-del{margin-left:auto;font-size:13px}.my-c{white-space:pre-wrap;margin-top:6px;line-height:1.7;overflow-wrap:anywhere}
+.my-l{margin-top:6px;overflow-wrap:anywhere}.my-img{display:block;max-width:100%;max-height:320px;border-radius:8px;border:1px solid var(--line);margin-top:8px}
+.my-sub .fb-stu{margin-left:0}
 .fb-stu{margin:6px 0 2px 18px;padding:8px 10px;border-radius:10px;background:#eef3fb;border-left:4px solid var(--b);font-size:14px;white-space:pre-line}
 .fp{margin-top:2px}.fp-list:empty{display:none}.fp-list{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
 .fp-it{display:flex;align-items:center;gap:8px;background:#f6f4ec;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:14px;min-width:0}.fp-it .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -131,7 +135,7 @@ const del=async(c,id)=>{if(!confirm("삭제할까요?"))return;await deleteDoc(d
 const uid=p=>p+Date.now()+Math.random().toString(36).slice(2,5);
 const dday=d=>{const n=Math.round((new Date(d)-new Date(today()))/864e5);return n===0?"D-Day":n>0?"D-"+n:"D+"+-n};
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
-const modal=(h,sm)=>{fpClear("modal");$("#modal").innerHTML=`<div class="mb" data-close="1"><div class="md ${sm?"sm":""}"><button class="x" data-close="1">×</button>${h}</div></div>`;paintFP($("#modal"));paintTP($("#modal"));setTimeout(()=>$("#modal input:not([type=file]),#modal textarea")?.focus(),30)};
+const modal=(h,sm)=>{fpClear("modal");$("#modal").innerHTML=`<div class="mb" data-close="1"><div class="md ${sm?"sm":""}"><button class="x" data-close="1">×</button>${h}</div></div>`;paintFP($("#modal"));paintTP($("#modal"));applyFold($("#modal"));setTimeout(()=>$("#modal input:not([type=file]),#modal textarea")?.focus(),30)};
 const closeModal=()=>$("#modal").innerHTML="";
 // 대상(학년/반/학생) 필터: 0 또는 공란 = 전체
 // 대상 규칙(14차): grades[] 학년 여러 개(비면 전체) · classes[] 반 여러 개(비면 전체) · studentIds[] 특정 학생(있으면 그 학생들만)
@@ -310,7 +314,7 @@ if(V()){const n=new Set(S.submissions.filter(s=>s.assignmentId===id).map(s=>s.st
 const mineS=S.submissions.filter(s=>s.assignmentId===id&&s.studentId===st().studentId);
 modal(`<span class="tag b">${esc(a.subject||"")}</span> <span class="tag y">${fmtDl(a.deadline)}</span><h2 style="margin-top:6px">${esc(a.title)}</h2><div class="big" style="font-size:15px">${esc(a.desc||"안내 없음")}</div>
 ${a.linkUrl?`<p><a href="${esc(a.linkUrl)}" target="_blank">🔗 참고 링크</a></p>`:""}${(a.files||[]).map(f=>`<p><a href="${f.fileData}" download="${esc(f.fileName)}">📎 ${esc(f.fileName)}</a></p>`).join("")}
-${mineS.length?`<h3 style="margin-top:20px">내 제출물</h3>${mineS.map(s=>`<div class="row">✔ ${esc(s.subTitle)} · ${esc(s.submittedAt)} ${s.isLate?'<span class="tag r">지각</span>':""} ${s.fileName?esc(s.fileName):""} <a href="#" data-del="submissions:${s.id}">삭제</a>${fbStu(s)}</div>`).join("")}`:""}
+${mineS.length?`<h3 style="margin-top:20px">내 제출물</h3>${mineS.map(myBox).join("")}`:""}
 <h3 style="margin-top:20px">제출하기</h3><label>제출물 이름</label><input id="u-sub" value="제출물"><p class="mute">내용·링크·첨부파일 중 하나 이상은 반드시 작성해야 제출됩니다.</p><label>내용</label><textarea id="u-body"></textarea><label>링크</label><input id="u-url" placeholder="https://"><label>첨부파일 (1개, 700KB 이하)</label>${filePick("u-file",false)}<br><br><button class="btn" data-act="doSubmit" data-id="${id}">제출</button>`)}
 function viewSub(id){const s=S.submissions.find(x=>x.id===id);if(!s)return;
 modal(`<span class="tag">${esc(s.studentId)}</span> ${s.isLate?'<span class="tag r">지각 제출</span>':'<span class="tag">정상 제출</span>'}<h2 style="margin-top:6px">${esc(s.studentName)} <span class="mute" style="font-size:15px">${s.grade}학년 ${s.classNum}반 ${s.num}번</span></h2><p class="sub">${esc(s.assignmentTitle)} · ${esc(s.subTitle)} · ${esc(s.submittedAt)}</p>
@@ -335,6 +339,13 @@ function fbRepaint(id,msg){const s=S.submissions.find(x=>x.id===id);document.que
  const b=$(`[data-fb-box="${id}"] .fb-h .mute`);if(b&&msg){b.textContent=msg+(b.textContent?" · "+b.textContent:"");b.closest(".fb").classList.add("fb-ok");setTimeout(()=>b.closest(".fb")?.classList.remove("fb-ok"),1200)}}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fb-save],[data-fb-del]");if(!b||!T())return;e.preventDefault();e.stopPropagation();
  if(b.dataset.fbSave)fbSave(b.dataset.fbSave);else fbDel(b.dataset.fbDel)},true);
+// 학생 화면(17차): 내 제출물을 상자로 — 쓴 내용·링크·첨부(내려받기, 이미지는 미리보기)·선생님 피드백을 함께 보여 줌
+const myBox=s=>{const img=s.fileData?.startsWith("data:image");
+ return `<div class="my-sub"><div class="my-h">✔ <b>${esc(s.subTitle||"제출물")}</b> <span class="mute">${esc(s.submittedAt)}</span>${s.isLate?' <span class="tag r">지각</span>':""}<a href="#" class="my-del" data-del="submissions:${s.id}">삭제</a></div>
+ ${s.content?`<div class="my-c fold" data-fold="my_${s.id}">${esc(s.content)}</div>`:""}
+ ${s.webUrl?`<div class="my-l">🔗 <a href="${esc(s.webUrl)}" target="_blank" rel="noopener">${esc(s.webUrl)}</a></div>`:""}
+ ${s.fileData?`${img?`<img class="my-img" src="${s.fileData}" alt="">`:""}<div class="my-l"><a class="btn s o" href="${s.fileData}" download="${esc(s.fileName)}">📎 ${esc(s.fileName||"첨부파일")} 내려받기</a></div>`:""}
+ ${!s.content&&!s.webUrl&&!s.fileData?'<div class="mute">내용이 없습니다.</div>':""}${fbStu(s)}</div>`};
 // 학생 화면: 내 제출물 아래 선생님 피드백
 const fbStu=s=>{const f=fbOf(s.id);return f&&f.show!==false&&!TV()?`<div class="fb-stu"><b>💬 선생님 피드백</b> <span class="mute">${fbTime(f)}</span><div>${esc(f.text)}</div></div>`:""};
 
