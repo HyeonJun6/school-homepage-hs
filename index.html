@@ -54,6 +54,16 @@ a,.big,.row{overflow-wrap:anywhere}.md input,.md textarea{max-width:100%}
 .my-l{margin-top:6px;overflow-wrap:anywhere}.my-img{display:block;max-width:100%;max-height:320px;border-radius:8px;border:1px solid var(--line);margin-top:8px}
 .my-sub .fb-stu{margin-left:0}
 .fb-stu{margin:6px 0 2px 18px;padding:8px 10px;border-radius:10px;background:#eef3fb;border-left:4px solid var(--b);font-size:14px;white-space:pre-line}
+/* ✉️ 쪽지함 */
+.nbadge{display:inline-block;min-width:18px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--r);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:700}
+.msg-new{all:unset;cursor:pointer;display:block;margin:-6px 0 14px;padding:10px 14px;border-radius:12px;background:#fdeee9;border:1px solid #f0b8a8;color:#8a2f1c;font-size:14px}
+.msg-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.msg-tabs button{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:14px}.msg-tabs button.on{background:var(--g);color:#fff;border-color:var(--g);font-weight:700}
+.msg-list{display:flex;flex-direction:column}.msg-row{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 8px;border-bottom:1px dashed var(--line);font-size:14px;min-width:0}.msg-row:hover{background:#f6f4ec}
+.msg-row .msg-dot{width:8px;height:8px;border-radius:50%;flex:none}.msg-row.unread .msg-dot{background:var(--r)}.msg-row.unread .msg-t,.msg-row.unread .msg-who{font-weight:700}
+.msg-who{flex:none;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msg-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msg-tm{flex:none;font-size:12px}
+.msg-rd{flex:none;font-size:12px;padding:1px 8px;border-radius:999px;background:#fdeee9;color:#8a2f1c}.msg-rd.all{background:#e3efe7;color:var(--g2)}
+.msg-body{white-space:pre-wrap;line-height:1.7;background:#fbfaf6;border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-wrap:anywhere}.msg-files{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+html.mob .msg-row{flex-wrap:wrap;gap:2px 8px}html.mob .msg-t{flex-basis:100%;order:3}
 .fp{margin-top:2px}.fp-list:empty{display:none}.fp-list{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
 .fp-it{display:flex;align-items:center;gap:8px;background:#f6f4ec;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:14px;min-width:0}.fp-it .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fp-it.fp-over{background:#fdeee9;border-color:#f0b8a8}.fp-it.fp-over .z{color:var(--r);font-weight:700}
@@ -127,11 +137,11 @@ import {getFirestore,collection,doc,setDoc,deleteDoc,getDoc,getDocs,query,where,
 // 기존 과제 제출 웹앱과 같은 Firebase 프로젝트 (students / assignments / submissions 그대로 연동)
 const db=getFirestore(initializeApp({apiKey:"AIzaSyBdyDgmPFg-Py1ej87klSWqXB8TC5yixkU",authDomain:"assignment-submission-hs.firebaseapp.com",projectId:"assignment-submission-hs",storageBucket:"assignment-submission-hs.firebasestorage.app",messagingSenderId:"702547388370",appId:"1:702547388370:web:f47dc11400725b67324a0b"}));
 const COLS=["students","assignments","submissions","notices","assessments","board","counsel","feedback","schedule","meals"];
-const S={user:null,page:"home",ym:new Date().toISOString().slice(0,7),mealDate:new Date().toISOString().slice(0,10),sf:{a:"",g:"",c:"",sort:"sid"},asort:(()=>{try{return localStorage.getItem("asort")||"dl"}catch(e){return "dl"}})(),stq:"",pwShow:"",stat:"",statCls:""};let pwTimer=0;COLS.forEach(c=>S[c]=[]);S.teachers=[];
+const S={user:null,page:"home",ym:new Date().toISOString().slice(0,7),mealDate:new Date().toISOString().slice(0,10),sf:{a:"",g:"",c:"",sort:"sid"},asort:(()=>{try{return localStorage.getItem("asort")||"dl"}catch(e){return "dl"}})(),stq:"",pwShow:"",stat:"",statCls:""};let pwTimer=0;COLS.forEach(c=>S[c]=[]);S.teachers=[];S.messages=[];S.msgTab="in";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)},T=()=>S.user?.role==="teacher",V=()=>S.user?.role==="viewer",TV=()=>T()||V(),st=()=>S.user?.data;   // T: 관리자(등록·수정·삭제) · V: 열람 교사(보기·출력만) · TV: 교사용 화면
 const put=(c,o)=>setDoc(doc(db,c,o.id),o,{merge:true});
-const del=async(c,id)=>{if(!confirm("삭제할까요?"))return;await deleteDoc(doc(db,c,id));if(c==="submissions")deleteDoc(doc(db,"feedback",id)).catch(()=>{});closeModal()};
+const del=async(c,id)=>{if(!confirm(c==="teachers"?"이 선생님 계정과 주고받은 쪽지를 모두 삭제할까요?":"삭제할까요?"))return;await deleteDoc(doc(db,c,id));if(c==="teachers")await msgPurge("T:"+id).catch(e=>console.warn(e));if(c==="submissions")deleteDoc(doc(db,"feedback",id)).catch(()=>{});closeModal()};
 const uid=p=>p+Date.now()+Math.random().toString(36).slice(2,5);
 const dday=d=>{const n=Math.round((new Date(d)-new Date(today()))/864e5);return n===0?"D-Day":n>0?"D-"+n:"D+"+-n};
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
@@ -253,19 +263,19 @@ const attachView=o=>`${o.linkUrl?`<div><a href="${esc(o.linkUrl)}" target="_blan
 const clip=o=>(o.files?.length||o.linkUrl)?` <span class="mute" title="첨부 있음">📎</span>`:"";
 const sidKey=s=>(+s.grade||0)*1e4+(+s.classNum||0)*100+(+s.num||0);
 const fmtDl=d=>d?esc(d.replace("T"," "))+" 마감":"상시";
-const RESET=[["schedule","학사일정"],["meals","급식"],["students","학생 명단"],["notices","공지사항"],["assessments","수행평가"],["assignments","과제"],["submissions","제출물"],["feedback","제출물 피드백"],["board","방명록"],["counsel","상담 신청"]];
+const RESET=[["schedule","학사일정"],["meals","급식"],["students","학생 명단"],["notices","공지사항"],["assessments","수행평가"],["assignments","과제"],["submissions","제출물"],["feedback","제출물 피드백"],["messages","쪽지(첨부 포함, 모든 선생님·학생)"],["board","방명록"],["counsel","상담 신청"]];
 const NAV=[["home","🏠 홈"],["notice","📢 공지사항"],["assess","📝 수행평가"],["assign","📥 과제 제출"],["board","💬 방명록"],["counsel","🤝 상담 신청"]];
-function side(){$("#side").innerHTML=`<h1>신현준T</h1><small>교과 통합관리</small>`+(S.user?`<nav class="navs">`+NAV.filter(([k])=>!(V()&&k==="counsel")).concat([["tools","🧰 도구 모음"]],T()?[["admin","⚙️ 관리"]]:[["settings","🔒 설정"]]).map(([k,v])=>`<button class="nav ${S.page===k?"on":""}" data-go="${k}">${v}</button>`).join("")+`</nav><div class="who"><b>${T()?"교사":V()?esc(st().name)+" 선생님":esc(st().name)}</b><br><span style="color:#a9c7ba">${T()?"관리자 모드":V()?"열람 모드 (보기·출력)":`${st().grade}학년 ${st().classNum}반 ${st().num}번`}</span><br><button class="btn s o" style="margin-top:8px" data-act="logout">로그아웃</button></div>`:"");if(document.documentElement.classList.contains("mob"))$("#side .nav.on")?.scrollIntoView({block:"nearest",inline:"nearest"})}
+function side(){$("#side").innerHTML=`<h1>신현준T</h1><small>교과 통합관리</small>`+(S.user?`<nav class="navs">`+NAV.filter(([k])=>!(V()&&k==="counsel")).concat([["msg","✉️ 쪽지함"],["tools","🧰 도구 모음"]],T()?[["admin","⚙️ 관리"]]:[["settings","🔒 설정"]]).map(([k,v])=>`<button class="nav ${S.page===k?"on":""}" data-go="${k}">${v}${k==="msg"&&msgUnread()?`<span class="nbadge">${msgUnread()}</span>`:""}</button>`).join("")+`</nav><div class="who"><b>${T()?"교사":V()?esc(st().name)+" 선생님":esc(st().name)}</b><br><span style="color:#a9c7ba">${T()?"관리자 모드":V()?"열람 모드 (보기·출력)":`${st().grade}학년 ${st().classNum}반 ${st().num}번`}</span><br><button class="btn s o" style="margin-top:8px" data-act="logout">로그아웃</button></div>`:"");if(document.documentElement.classList.contains("mob"))$("#side .nav.on")?.scrollIntoView({block:"nearest",inline:"nearest"})}
 function render(){side();const m=$("#main"),tl=S.user&&S.page==="tools";m.hidden=!!tl;$("#tools").hidden=!tl;if(tl)return showTools();if(!S.user){m.innerHTML=`<div class="card login"><h2>로그인</h2><p class="sub">학생은 학번, 선생님은 받은 아이디를 입력하세요.</p><input id="login-id" placeholder="예: 10101" autocomplete="off"><button class="btn" data-act="login" style="width:100%;margin-top:12px">로그인</button>${dbState()}</div>`+viewBar();setTimeout(()=>$("#login-id")?.focus(),30);return}
 if((S.page==="admin"&&!T())||(S.page==="counsel"&&V())||(S.page==="settings"&&T()))S.page="home";
-m.innerHTML=({home,notice,assess,assign,board,counsel,admin,settings})[S.page]()+viewBar();if(DB.err)m.insertAdjacentHTML("afterbegin",dbState());applyFold(m);paintFP(m);paintTP(m);if(S.page==="admin"){filterRoster();paintPw()}}
+m.innerHTML=({home,notice,assess,assign,board,counsel,admin,settings,msg})[S.page]()+viewBar();if(DB.err)m.insertAdjacentHTML("afterbegin",dbState());applyFold(m);paintFP(m);paintTP(m);if(S.page==="admin"){filterRoster();paintPw()}}
 
 // ───── 홈
 function monthCal(){const[y,mo]=S.ym.split("-").map(Number),first=new Date(y,mo-1,1).getDay(),n=new Date(y,mo,0).getDate();let h=["일","월","화","수","목","금","토"].map(d=>`<div class="h">${d}</div>`).join("")+"<div></div>".repeat(first);
 for(let d=1;d<=n;d++){const ds=`${S.ym}-${String(d).padStart(2,"0")}`;h+=`<div class="${ds===today()?"t":""}"><b>${d}</b>${S.schedule.filter(e=>e.date===ds).map(e=>`<i title="${esc(e.name)}">${esc(e.name)}</i>`).join("")}${S.assessments.filter(mine).filter(a=>a.date===ds).map(a=>`<i class="as" data-assess="${a.id}" title="수행평가: ${esc(a.title)}">📝 ${esc(a.title)}</i>`).join("")}${myAssigns().filter(a=>a.deadline?.slice(0,10)===ds).map(a=>`<i class="dl" data-open="${a.id}" title="과제 마감: ${esc(a.title)}">📥 ${esc(a.title)}</i>`).join("")}${S.notices.filter(mine).filter(n=>n.date&&n.date<=ds&&ds<=(n.endDate||n.date)).map(n=>`<i class="nt" data-notice="${n.id}" title="공지: ${esc(n.title)}">📢 ${esc(n.title)}</i>`).join("")}</div>`}return h}
 function home(){const meal=S.meals.filter(x=>x.date===S.mealDate).sort((a,b)=>"조중석".indexOf((a.type||"중")[0])-"조중석".indexOf((b.type||"중")[0])),nt=S.notices.filter(mine).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,5),as=S.assessments.filter(mine).filter(a=>a.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
 const due=myAssigns().filter(a=>!a.deadline||a.deadline.slice(0,10)>=today()).slice(0,5);
-return `<h2>안녕하세요${T()?", 선생님":V()?", "+esc(st().name)+" 선생님":", "+esc(st().name)+" 학생"} 👋</h2><p class="sub">${today()} · 오늘의 학교 소식</p><div class="grid">
+return `<h2>안녕하세요${T()?", 선생님":V()?", "+esc(st().name)+" 선생님":", "+esc(st().name)+" 학생"} 👋</h2>${msgUnread()?`<button class="msg-new" data-go="msg">✉️ 읽지 않은 쪽지 <b>${msgUnread()}개</b>가 있습니다 →</button>`:""}<p class="sub">${today()} · 오늘의 학교 소식</p><div class="grid">
 <div class="card span2"><h3>📅 학사일정 <span class="flex"><button class="btn s o" data-ym="-1">◀</button><b>${S.ym}</b><button class="btn s o" data-ym="1">▶</button></span></h3><div class="cal">${monthCal()}</div><div class="legend"><span style="--c:#dfe9f7">학사일정</span><span style="--c:#fbe1da">수행평가</span><span style="--c:#fdf0cd">과제 마감</span><span style="--c:#e7efe9">공지 일정</span></div></div>
 <div class="card"><h3>🍚 급식 <input type="date" id="mealDate" value="${S.mealDate}" style="width:auto;padding:3px 8px"></h3><div class="meal">${meal.length?meal.map(x=>`<span class="tag y">${esc(x.type||"중식")}</span>\n${esc(x.menu)}`).join("\n\n"):'<span class="mute">등록된 급식 정보가 없습니다.</span>'}</div></div>
 <div class="card"><h3>📢 공지사항 <button class="btn s o" data-go="notice">전체</button></h3>${nt.map(n=>`<div class="row"><span class="tag">${tgt(n)}</span> <button class="link" data-notice="${n.id}">${esc(n.title)}</button>${clip(n)}${n.date?` <span class="tag y">📅 ${nRange(n)}</span>`:""}<div class="mute">${n.createdAt.slice(0,10)}</div></div>`).join("")||'<span class="mute">새로운 공지사항이 없습니다.</span>'}</div>
@@ -320,6 +330,85 @@ function viewSub(id){const s=S.submissions.find(x=>x.id===id);if(!s)return;
 modal(`<span class="tag">${esc(s.studentId)}</span> ${s.isLate?'<span class="tag r">지각 제출</span>':'<span class="tag">정상 제출</span>'}<h2 style="margin-top:6px">${esc(s.studentName)} <span class="mute" style="font-size:15px">${s.grade}학년 ${s.classNum}반 ${s.num}번</span></h2><p class="sub">${esc(s.assignmentTitle)} · ${esc(s.subTitle)} · ${esc(s.submittedAt)}</p>
 <div class="big">${esc(s.content||"작성한 내용이 없습니다.")}${s.fileData?.startsWith("data:image")?`<img src="${s.fileData}">`:""}</div>
 <div class="flex" style="margin-top:14px">${s.fileData?`<a class="btn o" href="${s.fileData}" download="${esc(s.fileName)}">📎 ${esc(s.fileName)} 내려받기</a>`:""}${s.webUrl?`<a class="btn o" href="${esc(s.webUrl)}" target="_blank">🔗 링크 열기</a>`:""}${TV()?`<button class="btn" data-pf="${esc(s.studentId)}">👤 ${esc(s.studentName)} 제출물 모두 보기</button>`:""}</div>${fbBox(s)}`)}
+
+// ───── ✉️ 쪽지함(18차): 선생님(관리자·열람 교사) ↔ 학생만 주고받음. 선생님끼리·학생끼리는 안 됨
+// messages/{id} = 받는 사람 한 명당 한 장 {id, gid(한 번에 보낸 묶음), fromKey, fromName, toKey, toName, title, body, linkUrl, fileNames[], createdAt, readAt, hiddenTo}
+//   열쇠: 관리자 "T:admin", 열람 교사 "T:아이디", 학생 "S:학번"  → 각자 toKey/fromKey가 자기인 것만 받음
+// msgfiles/{gid} = {id, files[]}  첨부는 묶음당 한 번만 저장, 쪽지를 열 때만 내려받음
+// config/teacherList = {admin, list:[{key,name}]}  학생이 받는 선생님을 고를 때 읽는 공개 목록(비밀번호 없음)
+const ADMIN_NAME="신현준 선생님";
+const meKey=()=>T()?"T:admin":V()?"T:"+st().id:"S:"+String(st().studentId);
+const meName=()=>T()?ADMIN_NAME:V()?`${st().name} 선생님`:`${st().name} (${st().studentId})`;
+const msgIn=()=>S.messages.filter(m=>m.toKey===meKey()&&!m.hiddenTo).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+const msgUnread=()=>S.user?msgIn().filter(m=>!m.readAt).length:0;
+const msgGroups=()=>{const g=new Map();S.messages.filter(m=>m.fromKey===meKey()).forEach(m=>{(g.get(m.gid)||g.set(m.gid,[]).get(m.gid)).push(m)});return [...g.values()].sort((a,b)=>b[0].createdAt.localeCompare(a[0].createdAt))};
+const msgTime=t=>t?new Date(t).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+const msgTitle=m=>m.title||String(m.body||"").split("\n")[0].slice(0,40)||"(첨부파일)";
+async function syncTList(){try{const list=[{key:"T:admin",name:ADMIN_NAME}].concat([...S.teachers].sort((a,b)=>String(a.name).localeCompare(String(b.name),"ko")).map(t=>({key:"T:"+t.id,name:`${t.name} 선생님`})));
+ if(JSON.stringify(list)!==JSON.stringify(S.tlist))await setDoc(doc(db,"config","teacherList"),{list,updatedAt:new Date().toISOString()});S.tlist=list}catch(e){console.warn(e)}}
+async function loadTList(){try{const r=await getDoc(doc(db,"config","teacherList"));S.tlist=r.exists()?r.data().list:[{key:"T:admin",name:ADMIN_NAME}]}catch(e){S.tlist=[{key:"T:admin",name:ADMIN_NAME}]}if(S.page==="msg")render()}
+
+function msg(){const tab=S.msgTab||"in",n=msgUnread();
+ const tabs=[["in",`📥 받은 쪽지${n?` <span class="nbadge">${n}</span>`:""}`],["out","📤 보낸 쪽지"],["new","✏️ 쪽지 쓰기"]];
+ return `<h2>✉️ 쪽지함</h2><p class="sub">${TV()?"학생에게 쪽지를 보내고 받습니다. 학년·반·여러 학생에게 한꺼번에 보낼 수도 있습니다.":"선생님께 쪽지를 보내고 받습니다."} 새 쪽지는 이 화면을 열었을 때 보입니다(휴대폰 알림은 없습니다).</p>
+ <div class="msg-tabs">${tabs.map(([k,l])=>`<button class="${k===tab?"on":""}" data-msg-tab="${k}">${l}</button>`).join("")}</div>
+ <div class="card">${tab==="in"?msgInList():tab==="out"?msgOutList():msgForm()}</div>`}
+function msgInList(){const l=msgIn();return l.length?`<div class="msg-list">${l.map(m=>`<button class="msg-row ${m.readAt?"":"unread"}" data-msg-open="${m.id}"><span class="msg-dot"></span><span class="msg-who">${esc(m.fromName)}</span><span class="msg-t">${esc(msgTitle(m))}${m.fileNames?.length?" 📎":""}${m.linkUrl?" 🔗":""}</span><span class="mute msg-tm">${msgTime(m.createdAt)}</span></button>`).join("")}</div>`:'<p class="mute">받은 쪽지가 없습니다.</p>'}
+function msgOutList(){const g=msgGroups();return g.length?`<div class="msg-list">${g.map(l=>{const m=l[0],rd=l.filter(x=>x.readAt).length;
+ return `<button class="msg-row" data-msg-sent="${m.gid}"><span class="msg-who">→ ${esc(l.length===1?m.toName:`${m.toName} 외 ${l.length-1}명`)}</span><span class="msg-t">${esc(msgTitle(m))}${m.fileNames?.length?" 📎":""}</span><span class="msg-rd ${rd===l.length?"all":""}">${l.length===1?(rd?"읽음":"안 읽음"):`읽음 ${rd}/${l.length}`}</span><span class="mute msg-tm">${msgTime(m.createdAt)}</span></button>`}).join("")}</div>`:'<p class="mute">보낸 쪽지가 없습니다.</p>'}
+function msgForm(){const re=S.msgTo;
+ if(!TV()&&!S.tlist){loadTList();return '<p class="mute">선생님 목록을 불러오는 중…</p>'}
+ const to=TV()?`${re?.toName?`<div class="mute" style="margin-bottom:4px">↩ ${esc(re.toName)} 학생에게 답장</div>`:""}${tgtPick({},"main")}<div class="mute" style="font-size:12px;margin-top:4px">학년·반·학생을 하나도 고르지 않으면 전체 학생에게 보냅니다(보내기 전에 한 번 더 묻습니다).</div>`
+  :`<label>받는 선생님</label><select id="m-to">${S.tlist.map(t=>`<option value="${esc(t.key)}" ${re?.toKey===t.key?"selected":""}>${esc(t.name)}</option>`).join("")}</select>`;
+ return `${to}<label>제목 (선택)</label><input id="m-title" maxlength="60" value="${esc(re?.title||"")}" placeholder="비우면 내용 첫 줄이 제목이 됩니다"><label>내용</label><textarea id="m-body" rows="7" placeholder="쪽지 내용"></textarea>
+ <label>링크 (선택)</label><input id="m-link" placeholder="https://"><label>첨부파일 (합계 700KB 이하)</label>${filePick("m-files")}
+ <div class="flex" style="margin-top:14px"><button class="btn" data-msg-send="1">✉️ 보내기</button>${re?`<button class="btn o" data-msg-cancel="1">답장 취소</button>`:""}</div>`}
+async function msgSend(btn){const r=$("#main"),body=q(r,"#m-body").value.trim(),title=q(r,"#m-title").value.trim(),link=q(r,"#m-link").value.trim(),hasF=pend(r,"#m-files").length;
+ if(!body&&!hasF&&!link)return alert("내용, 링크, 첨부파일 중 하나는 넣어 주세요.");
+ let tos;if(TV()){const t=tgtVals(r),all=!t.grades.length&&!t.classes.length&&!t.studentIds.length,l=S.students.filter(u=>hits(t,u)).sort((a,b)=>sidKey(a)-sidKey(b));
+  if(!l.length)return alert("받을 학생이 없습니다. 대상을 확인해 주세요.");
+  if((all||l.length>1)&&!confirm(`${all?"전체 학생 ":`${tgt(t)} `}${l.length}명에게 보낼까요?`))return;
+  tos=l.map(u=>({key:"S:"+String(u.studentId),name:`${u.name} (${u.studentId})`}))}
+ else{const sel=q(r,"#m-to");if(!sel?.value)return alert("받을 선생님을 고르세요.");tos=[{key:sel.value,name:sel.selectedOptions[0].textContent}]}
+ const files=await mergeFiles(r,[],"_none","#m-files");if(files===null)return;
+ btn.disabled=true;btn.textContent="보내는 중…";
+ try{const gid="g"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),now=new Date().toISOString();
+  if(files.length)await setDoc(doc(db,"msgfiles",gid),{id:gid,files});
+  const base={gid,fromKey:meKey(),fromName:meName(),title,body,linkUrl:link,fileNames:files.map(f=>f.fileName),createdAt:now,readAt:"",hiddenTo:false};
+  for(let i=0;i<tos.length;i+=400){const b=writeBatch(db);tos.slice(i,i+400).forEach((t,j)=>{const id=`${gid}_${i+j}`;b.set(doc(db,"messages",id),{...base,id,toKey:t.key,toName:t.name})});await b.commit()}
+  fpClear("main-msg");delete TPK["main-msg"];S.msgTo=null;S.msgTab="out";alert(tos.length>1?`${tos.length}명에게 보냈습니다.`:"보냈습니다.");render()}
+ catch(e){btn.disabled=false;btn.textContent="✉️ 보내기";throw e}}
+const msgFilesHtml=async gid=>{try{const r=await getDoc(doc(db,"msgfiles",gid));const fs=r.exists()?r.data().files:[];
+ return fs.map(f=>`${f.fileData?.startsWith("data:image")?`<img class="my-img" src="${f.fileData}" alt="">`:""}<a class="btn s o" href="${f.fileData}" download="${esc(f.fileName)}">📎 ${esc(f.fileName)} 내려받기</a>`).join(" ")||'<span class="mute">첨부파일을 찾지 못했습니다.</span>'}catch(e){return '<span class="mute">첨부파일을 불러오지 못했습니다.</span>'}};
+const msgBody=m=>`<div class="msg-body">${esc(m.body||"")}</div>${m.linkUrl?`<p>🔗 <a href="${esc(m.linkUrl)}" target="_blank" rel="noopener">${esc(m.linkUrl)}</a></p>`:""}${m.fileNames?.length?`<div class="msg-files" data-msg-files="${m.gid}"><span class="mute">📎 첨부 ${m.fileNames.length}개 불러오는 중…</span></div>`:""}`;
+async function msgOpen(id){const m=S.messages.find(x=>x.id===id);if(!m)return;
+ modal(`<span class="tag b">받은 쪽지</span><h2 style="margin-top:6px">${esc(msgTitle(m))}</h2><p class="sub">${esc(m.fromName)} · ${msgTime(m.createdAt)}</p>${msgBody(m)}
+ <div class="flex" style="margin-top:16px"><button class="btn" data-msg-reply="${m.id}">↩ 답장</button><button class="btn o d" data-msg-hide="${m.id}">삭제</button></div>`);
+ if(m.fileNames?.length){const h=await msgFilesHtml(m.gid);const b=$(`#modal [data-msg-files="${m.gid}"]`);if(b)b.innerHTML=h}
+ if(!m.readAt)setDoc(doc(db,"messages",id),{readAt:new Date().toISOString()},{merge:true}).catch(e=>console.warn(e))}
+async function msgSentOpen(gid){const l=msgGroups().find(x=>x[0].gid===gid);if(!l)return;const m=l[0],rd=l.filter(x=>x.readAt);
+ modal(`<span class="tag">보낸 쪽지</span><h2 style="margin-top:6px">${esc(msgTitle(m))}</h2><p class="sub">${msgTime(m.createdAt)} · 받은 사람 ${l.length}명 중 <b style="color:var(--g)">${rd.length}명 읽음</b></p>${msgBody(m)}
+ <h3 style="margin-top:16px">받은 사람</h3><div class="chips">${[...l].sort((a,b)=>(!!b.readAt)-(!!a.readAt)||a.toName.localeCompare(b.toName,"ko")).map(x=>`<span class="chip ${x.readAt?"ok":"no"}" title="${x.readAt?"읽음 "+msgTime(x.readAt):"안 읽음"}">${esc(x.toName)}${x.readAt?" ✓":""}</span>`).join("")}</div>
+ ${l.length>1&&rd.length<l.length?`<button class="btn s o" style="margin-top:8px" data-msg-copyun="${gid}">안 읽은 사람 명단 복사</button>`:""}
+ <div class="flex" style="margin-top:16px"><button class="btn o d" data-msg-recall="${gid}">이 쪽지 삭제 (받은 사람 쪽에서도 지워짐)</button></div>`);
+ if(m.fileNames?.length){const h=await msgFilesHtml(gid);const b=$(`#modal [data-msg-files="${gid}"]`);if(b)b.innerHTML=h}}
+async function msgRecall(gid){if(!confirm("이 쪽지를 받은 사람 쪽에서도 모두 지웁니다. 계속할까요?"))return;const l=S.messages.filter(m=>m.gid===gid&&m.fromKey===meKey());
+ for(let i=0;i<l.length;i+=400){const b=writeBatch(db);l.slice(i,i+400).forEach(m=>b.delete(doc(db,"messages",m.id)));await b.commit()}
+ if(l[0]?.fileNames?.length)await deleteDoc(doc(db,"msgfiles",gid)).catch(()=>{});closeModal()}
+// 열람 교사 계정을 지우면 그 선생님이 주고받은 쪽지와 첨부를 모두 삭제
+async function msgPurge(key){const ids=new Map(),gids=new Set();for(const f of ["toKey","fromKey"]){const r=await getDocs(query(collection(db,"messages"),where(f,"==",key)));r.docs.forEach(d=>{const m=d.data();ids.set(m.id,1);if(m.fileNames?.length&&(f==="fromKey"))gids.add(m.gid)})}
+ const l=[...ids.keys()];for(let i=0;i<l.length;i+=400){const b=writeBatch(db);l.slice(i,i+400).forEach(id=>b.delete(doc(db,"messages",id)));await b.commit()}
+ for(const g of gids)await deleteDoc(doc(db,"msgfiles",g)).catch(()=>{})}
+// 학기 종료 초기화: 모든 선생님·학생의 쪽지와 첨부
+async function msgWipe(){for(const c of ["messages","msgfiles"]){const r=await getDocs(collection(db,c)),ids=r.docs.map(d=>d.id);for(let i=0;i<ids.length;i+=400){const b=writeBatch(db);ids.slice(i,i+400).forEach(id=>b.delete(doc(db,c,id)));await b.commit()}}}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-msg-tab],[data-msg-open],[data-msg-sent],[data-msg-send],[data-msg-reply],[data-msg-hide],[data-msg-recall],[data-msg-cancel],[data-msg-copyun]");if(!t||!S.user)return;e.preventDefault();e.stopPropagation();const d=t.dataset;
+ if(d.msgTab){S.msgTab=d.msgTab;if(d.msgTab!=="new")S.msgTo=null;return render()}
+ if(d.msgOpen)return msgOpen(d.msgOpen);if(d.msgSent)return msgSentOpen(d.msgSent);if(d.msgSend)return msgSend(t);if(d.msgRecall)return msgRecall(d.msgRecall);
+ if(d.msgCancel){S.msgTo=null;delete TPK["main-msg"];return render()}
+ if(d.msgHide){if(!confirm("받은 쪽지함에서 지울까요?"))return;setDoc(doc(db,"messages",d.msgHide),{hiddenTo:true},{merge:true});return closeModal()}
+ if(d.msgCopyun){const l=S.messages.filter(m=>m.gid===d.msgCopyun&&!m.readAt).map(m=>m.toName),tx=`[${msgTitle(S.messages.find(m=>m.gid===d.msgCopyun))}] 안 읽음 ${l.length}명\n${l.join(", ")}`;return (navigator.clipboard?.writeText(tx)||Promise.reject()).then(()=>alert("복사했습니다.\n\n"+tx),()=>prompt("아래 내용을 복사하세요.",tx))}
+ if(d.msgReply){const m=S.messages.find(x=>x.id===d.msgReply);closeModal();S.msgTo={toKey:m.fromKey,toName:m.fromName,title:m.title?("Re: "+m.title).slice(0,60):""};S.msgTab="new";S.page="msg";
+  if(TV()){const sid=m.fromKey.slice(2);TPK["main-msg"]={g:new Set,c:"",s:[sid]}}else delete TPK["main-msg"];render();$("#m-body")?.focus()}},true);
 
 // ───── 💬 제출물 피드백(16차): 관리자만 쓰고 봄. 열람 교사는 데이터를 받지 않음
 // feedback/제출물id = {id, owner(학번), studentId(학생에게 보일 때만 학번, 숨기면 ""), assignmentId, text, show, updatedAt}
@@ -611,7 +700,7 @@ async pwOk(who){const p=$("#pw-in").value;if(!p)return;
  if(who==="t"){let r;try{r=await getDoc(doc(db,"config","admin"))}catch(e){DB.err=DB.err||e;render();return alert("교사 비밀번호를 서버에서 확인하지 못했습니다.\n\n"+dbWhy(e))}const h=await sha(p);if(!r.exists())await setDoc(doc(db,"config","admin"),{h});else if(r.data().h!==h)return alert("비밀번호가 틀립니다.");return enter({role:"teacher"})}
  if(who.startsWith("v:")){const t=S.loginT;if(t&&(t.pw?t.pw===p:t.h===await sha(p))){S.loginT=null;return enter({role:"viewer",data:t})}return alert("비밀번호가 틀립니다.")}
  const s=S.loginStu?.id===who?S.loginStu:S.students.find(x=>x.id===who);if(s?.pw===p)enter({role:"student",data:s});else alert("비밀번호가 틀립니다.")},
-logout(){closeTools();unlisten();S.user=null;S.loginT=null;S.pwShow="";S.stq="";clearTimeout(pwTimer);render()},
+logout(){closeTools();unlisten();S.user=null;S.loginT=null;S.msgTab="in";S.msgTo=null;S.pwShow="";S.stq="";clearTimeout(pwTimer);render()},
 async addNotice(){const r=$("#main"),t=q(r,"#n-title").value.trim();if(!t)return alert("제목을 입력하세요.");const nd=ndateVals(r);if(!nd)return;const x=await readAttach(r);if(!x)return;await put("notices",{id:uid("n"),title:t,body:q(r,"#n-body").value,createdAt:new Date().toISOString(),...tgtVals(r),...nd,...x});fpClear("main-"+S.page);delete TPK["main-"+S.page];alert("등록되었습니다.");render()},
 async saveNotice(id){const r=$("#modal"),n=S.notices.find(x=>x.id===id),t=q(r,"#n-title").value.trim();if(!t)return alert("제목을 입력하세요.");const nd=ndateVals(r);if(!nd)return;const x=await readAttach(r,n.files);if(!x)return;
  await setDoc(doc(db,"notices",id),{...n,title:t,body:q(r,"#n-body").value,...tgtVals(r),...nd,...x,editedAt:new Date().toISOString()});closeModal();alert("수정되었습니다.")},
@@ -647,7 +736,7 @@ backup(){const ks=[...document.querySelectorAll(".rs:checked")].map(x=>x.value);
 async doReset(){const ks=[...document.querySelectorAll(".rs:checked")].map(x=>x.value);if(!ks.length)return alert("초기화할 항목을 하나 이상 선택하세요.");
  const names=ks.map(k=>RESET.find(r=>r[0]===k)[1]).join(", ");if(!confirm(`[${names}] 데이터를 모두 삭제합니다. 되돌릴 수 없습니다. 계속할까요?`))return;
  if(prompt("확인을 위해 '초기화'라고 입력하세요.")!=="초기화")return alert("취소되었습니다.");
- try{for(const k of ks){const ids=S[k].map(x=>x.id);for(let i=0;i<ids.length;i+=400){const b=writeBatch(db);ids.slice(i,i+400).forEach(id=>b.delete(doc(db,k,id)));await b.commit()}}alert(`[${names}] 초기화가 완료되었습니다.`)}catch(e){alert("초기화 중 오류가 발생했습니다.")}}};
+ try{for(const k of ks){if(k==="messages"){await msgWipe();continue}const ids=S[k].map(x=>x.id);for(let i=0;i<ids.length;i+=400){const b=writeBatch(db);ids.slice(i,i+400).forEach(id=>b.delete(doc(db,k,id)));await b.commit()}}alert(`[${names}] 초기화가 완료되었습니다.`)}catch(e){alert("초기화 중 오류가 발생했습니다.")}}};
 document.addEventListener("click",e=>{if(e.target.dataset?.close)return closeModal();
 if(e.target.closest("[data-view-mode]")){try{localStorage.setItem("view",e.target.closest("[data-view-mode]").dataset.viewMode)}catch(err){}applyView();return render()}
 if(e.target.closest("[data-stat]")){S.stat=e.target.closest("[data-stat]").dataset.stat;S.statCls="";render();return $("#stat-card")?.scrollIntoView({behavior:"smooth"})}
@@ -693,8 +782,12 @@ function listen(){unlisten();const me=S.user?.role==="student"?st().studentId:nu
  cs.forEach(c=>{let src=collection(db,c);if(me!=null&&["students","submissions","counsel","feedback"].includes(c))src=query(src,where("studentId","in",idVals(me)));
   UNSUB.push(onSnapshot(src,s=>{S[c]=s.docs.map(d=>d.data());if(!s.metadata?.fromCache){DB.ok.add(c);if(DB.err&&DB.ok.size>=(DB.need||COLS.length))DB.err=null}
    if(c==="students"&&S.user?.role==="student"){const m=S[c].find(x=>x.id===st().id);if(m)S.user.data=m}
-   if(!document.activeElement?.matches("#main input,#main textarea,#main select"))render()},err=>{console.warn("Firestore",c,err);DB.err=err;render()}))})}
-function unlisten(){UNSUB.forEach(f=>f());UNSUB=[];DB.ok.clear();COLS.concat(["teachers"]).forEach(c=>S[c]=[])}
+   if(c==="teachers"&&T()&&!s.metadata?.fromCache)syncTList();
+   if(!document.activeElement?.matches("#main input,#main textarea,#main select"))render()},err=>{console.warn("Firestore",c,err);DB.err=err;render()}))});
+ // ✉️ 쪽지: 내가 받은 것(toKey)과 보낸 것(fromKey)만 받음
+ const k=meKey(),part={to:[],from:[]};const mg=()=>{const m=new Map();[...part.to,...part.from].forEach(x=>m.set(x.id,x));S.messages=[...m.values()];if(!document.activeElement?.matches("#main input,#main textarea,#main select"))render();else side()};
+ ["to","from"].forEach(f=>UNSUB.push(onSnapshot(query(collection(db,"messages"),where(f+"Key","==",k)),s=>{part[f]=s.docs.map(d=>d.data());mg()},err=>{console.warn("Firestore messages",err);DB.err=err;render()})))}
+function unlisten(){UNSUB.forEach(f=>f());UNSUB=[];DB.ok.clear();COLS.concat(["teachers"]).forEach(c=>S[c]=[]);S.messages=[]}
 render();
 </script>
 <script id="toolkit-data">/* 🧰 도구 모음(수업 툴킷) 내장본: toolkit.html 전체. 툴킷을 고치면 embed_toolkit.py로 이 줄만 다시 넣음 */
